@@ -1,0 +1,11 @@
+user device
+topic write swms/demo/dht11
+topic write swms/demo/dht11/cbor
+topic write swms/demo/dht11/debug
+topic write swms/demo/dht11/status/+
+
+user collector
+topic read swms/demo/dht11
+topic read swms/demo/dht11/cbor
+topic read swms/demo/dht11/debug
+topic read swms/demo/dht11/status/+

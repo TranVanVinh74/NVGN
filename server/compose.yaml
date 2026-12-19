@@ -1,0 +1,72 @@
+services:
+  mqtt:
+    image: eclipse-mosquitto:2.0
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        install -d -m 0700 -o mosquitto -g mosquitto /run/swms-mqtt/private
+        for file in server.pem server.key passwords; do
+          install -m 0600 -o mosquitto -g mosquitto /mosquitto/credentials/$$file /run/swms-mqtt/private/$$file
+        done
+        install -m 0600 -o mosquitto -g mosquitto /mosquitto/config/dht11.acl /run/swms-mqtt/private/acl
+        exec /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf
+    tmpfs:
+      - /run/swms-mqtt
+    ports:
+      - "${SWMS_DEMO_BIND_IP:-172.20.10.2}:8883:8883"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./dht11.acl:/mosquitto/config/dht11.acl:ro
+      - ../.demo-secrets/broker:/mosquitto/credentials:ro
+  chart:
+    build: .
+    depends_on:
+      - mqtt
+      - loki
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ../.demo-secrets/collector:/run/swms:ro
+      - chart-data:/var/lib/swms
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    depends_on:
+      - chart
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=1d
+    volumes:
+      - ./prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+  loki:
+    image: grafana/loki:3.7.11
+    command: -config.file=/etc/loki/loki.yaml
+    volumes:
+      - ./loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+
+  grafana:
+    image: grafana/grafana:12.4.17
+    depends_on:
+      - prometheus
+      - loki
+    environment:
+      GF_SERVER_ROOT_URL: http://127.0.0.1:3000
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/dashboards:/var/lib/grafana-dashboards:ro
+
+volumes:
+  grafana-data:
+  prometheus-data:
+  loki-data:
+  chart-data:

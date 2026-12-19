@@ -1,0 +1,43 @@
+dependencies:
+  espressif/cbor:
+    component_hash: 3e20f5a7bffc497468e0740c2b7dfb2e33d629a565cbd2e6384ed22d36750ce4
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 7.1.0
+  espressif/mqtt:
+    component_hash: fb18bc3b65aa8c94693a9811ffc322cca8a65d92d5ec84983d3e385080e3969c
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.3'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.1.0
+  idf:
+    source:
+      type: idf
+    version: 6.0.3
+  laride/heatshrink:
+    component_hash: 0828b0fea3f0754f8404a5279e883c52fe27494bbe1762e38d5cd96c99229e47
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 0.4.1
+direct_dependencies:
+- espressif/cbor
+- espressif/mqtt
+- idf
+- laride/heatshrink
+manifest_hash: 16bc7a83e058d3f1551f0bf709158196d24749aeed52436f599f2aa249bcb60f
+target: esp32
+version: 3.0.0

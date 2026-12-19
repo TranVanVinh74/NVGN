@@ -1,0 +1,190 @@
+{
+  "uid": "swms-dht11",
+  "title": "Nhiệt độ và độ ẩm DHT11",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Nhiệt độ",
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "swms-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "swms-prometheus"
+          },
+          "expr": "swms_demo_temperature_celsius",
+          "legendFormat": "Nhiệt độ",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Độ ẩm tương đối",
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "swms-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "swms-prometheus"
+          },
+          "expr": "swms_demo_humidity_percent",
+          "legendFormat": "Độ ẩm tương đối",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "logs",
+      "title": "Bản tin JSON",
+      "description": "Chuỗi JSON gốc và kích thước payload MQTT.",
+      "gridPos": { "h": 11, "w": 12, "x": 0, "y": 16 },
+      "datasource": { "type": "loki", "uid": "swms-loki" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "range",
+          "expr": "{job=\"dht11\",encoding=\"json\"} | json | line_format \"{{.payload_bytes}} B  {{.payload}}\"",
+          "maxLines": 100
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "enableLogDetails": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 4,
+      "type": "logs",
+      "title": "Bản tin CBOR",
+      "description": "Số byte CBOR gốc, sau nén và sau mã hóa. Dòng log có nội dung giải mã và khung MQTT ở dạng hex.",
+      "gridPos": { "h": 11, "w": 12, "x": 12, "y": 16 },
+      "datasource": { "type": "loki", "uid": "swms-loki" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "range",
+          "expr": "{job=\"dht11\",encoding=\"cbor\"} | json | line_format \"CBOR {{.plain_bytes}} B → {{.encoded_bytes}} B → {{.payload_bytes}} B  {{.decoded}}  HEX {{.hex}}\"",
+          "maxLines": 100
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "enableLogDetails": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Trạng thái thiết bị",
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "swms-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "swms-prometheus"
+          },
+          "expr": "swms_demo_device_online",
+          "legendFormat": "{{device_id}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Offline",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Online",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    }
+  ]
+}

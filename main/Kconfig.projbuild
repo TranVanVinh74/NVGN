@@ -1,0 +1,49 @@
+menu "SWMS DHT11 Demo"
+
+    config SWMS_DEMO_WIFI_SSID
+        string "Wi-Fi SSID"
+        default ""
+
+    config SWMS_DEMO_WIFI_PASSWORD
+        string "Wi-Fi password"
+        default ""
+        help
+            Leave empty for an open Wi-Fi network.
+
+    config SWMS_DEMO_MQTT_URI
+        string "MQTT broker URI"
+        default "mqtts://172.20.10.2:8883"
+        help
+            Set mqtts:// followed by the broker IP in the certificate SAN and port 8883.
+
+    config SWMS_DEMO_DHT11_GPIO
+        int "DHT11 data GPIO"
+        range 0 33
+        default 27
+        help
+            Use a free output-capable GPIO. GPIO27 is the DevKit V1 default.
+
+    choice SWMS_DEMO_ENCODING
+        prompt "MQTT payload mode"
+        default SWMS_DEMO_CBOR
+
+        config SWMS_DEMO_CBOR
+            bool "CBOR batches with heatshrink and AES-128-GCM"
+
+        config SWMS_DEMO_JSON
+            bool "Readable JSON debug over MQTTS"
+
+        config SWMS_DEMO_COMPARE
+            bool "JSON and encrypted CBOR comparison"
+
+    endchoice
+
+    config SWMS_DEMO_SNTP_SERVER
+        string "Primary SNTP server"
+        default "162.159.200.1"
+
+    config SWMS_DEMO_SNTP_FALLBACK
+        string "Fallback SNTP server"
+        default "pool.ntp.org"
+
+endmenu

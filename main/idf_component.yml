@@ -1,0 +1,5 @@
+dependencies:
+  idf: ">=6.0"
+  espressif/cbor: "7.1.0"
+  espressif/mqtt: "1.1.0"
+  laride/heatshrink: "0.4.1"

@@ -1,0 +1,6 @@
+scrape_configs:
+  - job_name: swms-demo
+    scrape_interval: 1s
+    scrape_timeout: 1s
+    static_configs:
+      - targets: [chart:8080]

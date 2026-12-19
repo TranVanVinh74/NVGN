@@ -1,0 +1,24 @@
+# ESP-IDF local settings and output
+/build/
+/build-*/
+/managed_components/
+/sdkconfig
+/sdkconfig.*
+!/sdkconfig.defaults
+
+# Local credentials and configuration
+/.demo-secrets/
+/.demo-secrets-*/
+.env
+.env.*
+*.pem
+*.key
+
+# Local tooling and Python cache
+.vscode/
+.idea/
+*.code-workspace
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nhiệt độ và độ ẩm DHT11</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f2f6f5; color: #162b2a; font: 16px system-ui, sans-serif; }
+    main { max-width: 960px; margin: 6vh auto; padding: 0 20px; }
+    h1 { margin: 0 0 12px; font-size: clamp(28px, 5vw, 44px); }
+    h2 { margin: 0 0 8px; font-size: 18px; }
+    p { margin: 0 0 18px; color: #395956; }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+    section { padding: 18px; background: white; border: 1px solid #c9d9d6; border-radius: 12px; }
+    canvas { display: block; width: 100%; height: 240px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Nhiệt độ và độ ẩm DHT11</h1>
+    <p id="status" role="status">Đang chờ bản tin MQTT…</p>
+    <div class="charts">
+      <section>
+        <h2 id="temperature-title">Nhiệt độ (°C)</h2>
+        <canvas id="temperature" aria-labelledby="temperature-title"></canvas>
+      </section>
+      <section>
+        <h2 id="humidity-title">Độ ẩm (% RH)</h2>
+        <canvas id="humidity" aria-labelledby="humidity-title"></canvas>
+      </section>
+    </div>
+  </main>
+  <script>
+    const status = document.querySelector("#status");
+    const charts = [
+      { plot: document.querySelector("#temperature"), column: 1, color: "#b24c24", step: 5 },
+      { plot: document.querySelector("#humidity"), column: 2, color: "#087d6c", step: 10 },
+    ];
+    let samples = [];
+    let available = true;
+
+    function drawChart({ plot, column, color, step }, visible, now) {
+      const { width, height } = plot.getBoundingClientRect();
+      const scale = window.devicePixelRatio || 1;
+      plot.width = Math.round(width * scale);
+      plot.height = Math.round(height * scale);
+      const ctx = plot.getContext("2d");
+      ctx.scale(scale, scale);
+
+      const values = visible.map(sample => sample[column]);
+      const min = values.length ? Math.floor(Math.min(...values) / step) * step : 0;
+      const max = values.length ? Math.max(min + step, Math.ceil(Math.max(...values) / step) * step) : step * 4;
+      const left = 42, top = 16, right = width - 16, bottom = height - 24;
+      const x = time => left + (time - now + 120) * (right - left) / 120;
+      const y = value => bottom - (value - min) * (bottom - top) / (max - min);
+      ctx.font = "12px system-ui";
+      ctx.fillStyle = "#395956";
+      ctx.strokeStyle = "#dce7e4";
+      ctx.textAlign = "right";
+
+      for (let value = min; value <= max; value += step) {
+        ctx.fillText(value, left - 7, y(value) + 4);
+        ctx.beginPath();
+        ctx.moveTo(left, y(value));
+        ctx.lineTo(right, y(value));
+        ctx.stroke();
+      }
+      for (let age = 120; age >= 0; age -= 30) {
+        ctx.fillText(age === 0 ? "0 s" : `−${age} s`, x(now - age), height - 4);
+      }
+
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      visible.forEach((sample, index) => {
+        const time = sample[0];
+        if (index === 0 || time - visible[index - 1][0] > 30) ctx.moveTo(x(time), y(sample[column]));
+        else ctx.lineTo(x(time), y(sample[column]));
+      });
+      ctx.stroke();
+
+      const latest = visible.at(-1);
+      if (latest) {
+        ctx.beginPath();
+        ctx.arc(x(latest[0]), y(latest[column]), 4, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+
+    function draw() {
+      const now = Date.now() / 1000;
+      const visible = samples.filter(([time]) => time >= now - 120 && time <= now);
+      charts.forEach(chart => drawChart(chart, visible, now));
+
+      const latest = samples.at(-1);
+      let message = "Đang chờ bản tin MQTT…";
+      if (!available) message = "Mất kết nối với máy chủ biểu đồ.";
+      else if (latest) {
+        message = `${latest[1]} °C · ${latest[2]} % RH`;
+        if (now - latest[0] > 30) message += " · Đang chờ mẫu mới";
+      }
+      if (status.textContent !== message) status.textContent = message;
+    }
+
+    async function refresh() {
+      try {
+        const response = await fetch("/samples", { cache: "no-store" });
+        if (!response.ok) throw new Error(response.status);
+        samples = await response.json();
+        available = true;
+      } catch {
+        available = false;
+      }
+      draw();
+      setTimeout(refresh, 1000);
+    }
+
+    window.addEventListener("resize", draw);
+    refresh();
+  </script>
+</body>
+</html>
